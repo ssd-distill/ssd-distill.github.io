@@ -1,0 +1,266 @@
+% Compile with XeLaTeX (Overleaf: Menu > Settings > Compiler > XeLaTeX).
+% Gemini theme: https://github.com/anishathalye/gemini (fork: https://rev.cs.uchicago.edu/k4rtik/gemini-uccs)
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+% NeurIPS 2026 main conference: 140 x 90 cm (W x H), landscape
+\usepackage[size=custom,width=140,height=90,scale=1.2]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{stanford}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{tikz}
+
+% ====================
+% Colours: red and white title bar
+% ====================
+\setbeamercolor{headline}{bg=cardinalred, fg=white}
+\setbeamercolor{headline title}{fg=white}
+\setbeamercolor{headline author}{fg=white}
+\setbeamercolor{headline institute}{fg=white}
+\setbeamercolor{headline rule}{bg=darkred}
+\setbeamerfont{headline title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{headline author}{size=\large}
+\setbeamerfont{headline institute}{size=\normalsize}
+\definecolor{warmgray}{RGB}{247, 244, 242}
+\setbeamercolor{block title alerted}{fg=white,bg=cardinalred}
+\setbeamercolor{block body alerted}{fg=black,bg=warmgray}
+
+\definecolor{offc}{HTML}{f26b1d}
+\definecolor{onc}{HTML}{0aa6c9}
+\definecolor{ssdc}{HTML}{1f9e5c}
+\newcommand{\off}{\textcolor{offc}{\textbf{off-policy}}}
+\newcommand{\on}{\textcolor{onc}{\textbf{on-policy}}}
+\newcommand{\ssd}{\textcolor{ssdc}{\textbf{SSD}}}
+\newcommand{\hl}[1]{\textcolor{cardinalred}{\textbf{#1}}}
+
+% ====================
+% Fonts
+% ====================
+\setbeamerfont{block body}{size=\large}
+\setbeamerfont{block title}{size=\Large}
+\setbeamerfont{itemize/enumerate body}{size=\large}
+\setbeamerfont{itemize/enumerate subbody}{size=\large}
+\setbeamerfont{caption}{size=\normalsize}
+\setbeamerfont{caption name}{size=\normalsize}
+\captionsetup{font=normalsize,labelfont={normalsize,bf},skip=6pt}
+\setbeamertemplate{caption label separator}{.\ }
+
+% ====================
+% Lengths: narrow | wide | narrow
+% ====================
+% 4*\sepwidth + 2*\colwidth + \widewidth = \paperwidth  ->  4*0.016 + 2*0.218 + 0.500 = 1
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\newlength{\widewidth}
+\setlength{\sepwidth}{0.016\paperwidth}
+\setlength{\colwidth}{0.218\paperwidth}
+\setlength{\widewidth}{0.500\paperwidth}
+\newlength{\colheight}
+\setlength{\colheight}{0.81\paperheight}  % body height under the title bar
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+% ====================
+% Title bar: logos under the authors, paper QR on the right
+% ====================
+\title{Speculative Self-Distillation enables Efficient Knowledge Internalization}
+\author{%
+  Shayan Talaei*\inst{1} \and
+  Agam Bhatia*\inst{1} \and
+  Arshia Soltani Moakhar*\inst{1} \and
+  Jonas H\"ubotter\inst{2} \and
+  Amin Saberi$^{\dagger}$\inst{1} \and
+  Azalia Mirhoseini$^{\dagger}$\inst{1}
+}
+\institute{\inst{1}Stanford University \qquad \inst{2}ETH Z\"urich \qquad *Equal contribution \qquad $^{\dagger}$Equal senior authorship}
+
+% logos top-left, QR codes (paper, blog) top-right; the theme sizes both slots to the wider one so the title stays centred
+\logoleft{%
+  \begin{minipage}[c]{8.6cm}\centering
+    \includegraphics[height=4.6cm]{figures/stanford_emblem.png}\\[0.5cm]
+    \includegraphics[height=1.25cm]{figures/logo_eth_white.pdf}
+  \end{minipage}}
+\logoright{%
+  \begin{minipage}[c]{4.9cm}\centering
+    \includegraphics[height=4.9cm]{figures/neurips/qr_paper_arxiv.pdf}\\[0.15cm]{\normalsize\bfseries\color{white} PAPER}
+  \end{minipage}\hspace{0.4cm}%
+  \begin{minipage}[c]{4.9cm}\centering
+    \includegraphics[height=4.9cm]{figures/qr_blog.pdf}\\[0.15cm]{\normalsize\bfseries\color{white} BLOG}
+  \end{minipage}}
+
+% ====================
+% Footer: venue line (wording from neurips_2026.sty) with the NeurIPS logo, on a light strip
+% ====================
+\setbeamercolor{footline}{bg=warmgray}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,colsep=0.25ex]{headline rule}\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6cm,dp=1.0cm,center]{footline}%
+    \raisebox{-1.0cm}{\includegraphics[height=3.4cm]{figures/neurips/neurips_logo.pdf}}\hspace{0.6cm}%
+    {\Raleway\Large\bfseries\color{cardinalred}40th Conference on Neural Information Processing Systems (NeurIPS 2026)}%
+  \end{beamercolorbox}}
+
+% ====================
+% Body
+\begin{document}
+\begin{frame}[t]
+\begin{columns}[t]
+\separatorcolumn
+
+% =================================== left column: problem ===================================
+\begin{column}{\colwidth}
+\begin{minipage}[t][\colheight][t]{\linewidth}
+
+  \vspace{0.9cm}
+  \noindent\begin{tikzpicture}
+    \node[draw=cardinalred, line width=3pt, fill=warmgray, rounded corners=10pt, inner xsep=20pt, inner ysep=26pt,
+          text width=\dimexpr\linewidth-46pt\relax, align=left, font=\large] (tldr) {%
+      \raggedright\setlength{\parskip}{0.7em}\par\vspace*{-0.5em}%
+    {\bfseries\color{cardinalred}Problem.} Self-distillation teaches a model a document by training it to match
+    itself with the document in context. \on{} rollouts are accurate but spend most tokens where the teacher adds
+    little.
+
+    {\bfseries\color{cardinalred}Method.} \ssd{}: the student writes the rollout; the teacher writes only
+    \textbf{inflection tokens}, where the two models disagree by more than $\tau$.
+
+    {\bfseries\color{cardinalred}Result.} \ssd{} nearly matches \on{} accuracy with \textbf{38--69\% fewer supervised
+    tokens} on three tasks and \textbf{forgets the least}.
+    };
+    \node[fill=cardinalred, text=white, rounded corners=8pt, inner xsep=30pt, inner ysep=10pt, font=\LARGE]
+      at (tldr.north) {\Raleway\bfseries TL;DR};
+  \end{tikzpicture}
+
+  \vfill
+  \begin{block}{Self-Distillation}
+    \begin{itemize}
+      \item \textbf{Teacher} $\pi_T(\cdot\mid x, C)$: the model with privileged context $C$ (a document).
+            \textbf{Student} $\pi_\theta(\cdot\mid x)$: the same model without $C$.
+    \end{itemize}
+    \vspace{-0.3em}
+    \[ \mathcal{L}(\theta)=\mathbb{E}_{y\sim\pi_{\text{gen}}}\Big[\tfrac{1}{|y|}\textstyle\sum_t
+       D\big(\pi_T(\cdot\mid x,C,y_{<t})\,\|\,\pi_\theta(\cdot\mid x,y_{<t})\big)\Big] \]
+    \vspace{-1.1em}
+    \begin{itemize}
+      \item Methods differ only in the rollout policy $\pi_{\text{gen}}$; \ssd{} mixes the two per token:
+        \begin{itemize}
+          \item \off{} ($\pi_{\text{gen}}{=}\pi_T$): strong signal, but trains on states the student never visits.
+          \item \on{} ($\pi_{\text{gen}}{=}\pi_\theta$, SDFT): no train--test mismatch, but slow.
+        \end{itemize}
+    \end{itemize}
+  \end{block}
+
+  \vfill
+  \begin{block}{Why On-Policy Is Slow}
+    \centering
+    \includegraphics[width=\textwidth]{figures/neurips/signal_panel.pdf}\par
+    \vspace{-0.8em}\raggedright
+    \begin{itemize}
+      \item \hl{Signal} = per-token loss: how much the student can still learn from a token.
+      \item \off{} learns $\sim$5$\times$ faster but plateaus lower.
+      \item Along \on{} rollouts the per-token signal \hl{collapses after a few tokens}.
+    \end{itemize}
+  \end{block}
+
+\end{minipage}
+\end{column}
+\separatorcolumn
+
+% =================================== centre: method + headline result ===================================
+\begin{column}{\widewidth}
+\begin{minipage}[t][\colheight][t]{\linewidth}
+
+  \begin{block}{Speculative Self-Distillation (SSD)}
+    \centering
+    \vspace{0.6em}
+    \includegraphics[width=0.95\textwidth]{figures/neurips/main_figure.pdf}
+    \vspace{-1.2em}
+    \begin{columns}[t]
+      \begin{column}{0.48\textwidth}
+        \begin{itemize}
+          \item Student generates by default.
+          \item If $D_{\text{switch}}(\pi_T \,\|\, \pi_\theta) > \tau$, the teacher picks the token.
+        \end{itemize}
+      \end{column}
+      \begin{column}{0.48\textwidth}
+        \begin{itemize}
+          \item Every position is trained with the same loss.
+          \item $\tau\!\to\!0$ is \off{}, $\tau\!\to\!\infty$ is \on{}.
+        \end{itemize}
+      \end{column}
+    \end{columns}
+  \end{block}
+
+  \vfill
+  \begin{block}{Inflection Tokens}
+    \begin{columns}[c]
+      \begin{column}{0.56\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/neurips/influence_positions.pdf}
+      \end{column}
+      \begin{column}{0.42\textwidth}
+        \begin{itemize}
+          \item Where the document changes the next token ($\delta_t > \tau$), \ssd{} lets the teacher write.
+          \item \on{} keeps the student's token and continues into \hl{transient states}: text the student stops
+                producing after the update, so supervision on it is wasted.
+        \end{itemize}
+      \end{column}
+    \end{columns}
+  \end{block}
+
+  \vfill
+  \begin{block}{SSD Nearly Matches On-Policy Accuracy with 38--69\% Fewer Tokens}
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/neurips/headline.pdf}
+  \end{block}
+
+\end{minipage}
+\end{column}
+\separatorcolumn
+
+% =================================== right column: analysis ===================================
+\begin{column}{\colwidth}
+\begin{minipage}[t][\colheight][t]{\linewidth}
+
+  \begin{block}{One Knob, and a Built-in Curriculum}
+    \centering
+    \includegraphics[width=0.55\textwidth]{figures/neurips/tau_frontier.pdf}\par
+    \vspace{-0.4em}\raggedright
+    \begin{itemize}
+      \item Small $\tau$ is cheap but caps accuracy, like \off{}; large $\tau$ approaches \on{} accuracy
+            and cost. Intermediate $\tau$ sits on the \hl{Pareto frontier}.
+    \end{itemize}
+    \vspace{0.4em}\centering
+    \includegraphics[width=0.5\textwidth]{figures/teacher_contribution.pdf}\par
+    \vspace{-0.4em}\raggedright
+    \begin{itemize}
+      \item The teacher writes up to 43\% of tokens early and 1--5\% by the end: training becomes \on{}
+            \hl{without a schedule}.
+    \end{itemize}
+  \end{block}
+
+
+  \vfill
+  \begin{block}{Less Forgetting}
+    \centering
+    \includegraphics[width=0.78\textwidth]{figures/neurips/forgetting.pdf}\par
+    \vspace{-1.0em}\raggedright
+    \begin{itemize}
+      \item Qwen2.5-7B on SciKnowEval Chemistry; $\Delta$ = mean change on 6 general benchmarks.
+      \item \ssd{} has the \hl{best in-domain accuracy} (73.5\%) and the \hl{smallest drop}: $-1.4$ vs.\ $-4.5$ (\on{})
+            and $-6.6$ (\off{}), with fewer supervised tokens than \on{} (2.2M vs.\ 2.8M).
+    \end{itemize}
+  \end{block}
+
+\end{minipage}
+\end{column}
+\separatorcolumn
+\end{columns}
+\end{frame}
+\end{document}
